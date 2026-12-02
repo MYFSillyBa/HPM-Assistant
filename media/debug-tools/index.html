@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src @@CSP@@; script-src 'nonce-@@NONCE@@';">
+  <link rel="stylesheet" href="@@STYLE@@">
+  <title>HPM助手 · 调试工具</title>
+</head>
+<body>
+  <header>
+    <nav aria-label="调试工具">
+      <button data-page="registers" type="button">外设寄存器</button>
+      <button data-page="rtos" type="button">FreeRTOS 任务</button>
+      <button data-page="memory" type="button">内存查看器</button>
+    </nav>
+    <div class="controls">
+      <label>核心 <select id="core"><option value="0">Core 0</option></select></label>
+      <span id="session" role="status">等待 HPM 调试会话</span>
+    </div>
+    <p id="notice" role="status" hidden></p>
+  </header>
+  <main>
+    <section id="page-registers" hidden>
+      <div class="controls">
+        <button id="load-svd" type="button">打开 SVD…</button>
+        <span id="svd-name"></span>
+        <label>外设 <select id="register-group" disabled></select></label>
+        <label>筛选 <input id="register-filter" type="search" placeholder="名称或地址"></label>
+      </div>
+      <div class="split">
+        <div class="scroll"><table aria-label="寄存器列表">
+          <thead><tr><th>名称</th><th>地址</th><th>宽度</th><th>操作</th></tr></thead><tbody id="registers"></tbody>
+        </table></div>
+        <div id="register-value" class="scroll" aria-live="polite"></div>
+      </div>
+    </section>
+    <section id="page-rtos" hidden>
+      <div class="controls">
+        <button id="read-tasks" type="button">刷新任务</button>
+        <label>刷新间隔 <select id="interval">
+          <option value="0">手动</option><option value="500">500 ms</option><option value="1000">1 s</option>
+          <option value="2000">2 s</option><option value="5000">5 s</option>
+        </select></label>
+        <span id="task-time" role="status"></span>
+      </div>
+      <div class="scroll"><table aria-label="FreeRTOS 任务">
+        <thead><tr><th>任务</th><th>状态</th><th>优先级</th><th>Core</th><th>TCB</th><th>栈基址</th><th>已保存栈指针</th><th>栈边界</th></tr></thead><tbody id="tasks"></tbody>
+      </table></div>
+    </section>
+    <section id="page-memory" hidden>
+      <form id="memory-form">
+        <div class="controls">
+          <label>起始地址 <input id="memory-address" value="0x00080000" maxlength="16" required></label>
+          <label>长度（字节） <input id="memory-length" type="number" min="1" max="1024" value="64" required></label>
+          <button id="read-memory" type="submit">读取 RAM</button>
+          <button id="verify" type="button">校验板上固件</button>
+          <span id="memory-state" role="status"></span>
+        </div>
+        <div class="scroll"><table aria-label="内存数据">
+          <thead><tr><th>地址</th><th>HEX</th><th>ASCII</th></tr></thead><tbody id="memory"></tbody>
+        </table></div>
+        <label class="bytes">写入字节（HEX）<textarea id="memory-bytes" rows="4" maxlength="4096" placeholder="11 22 33 44"></textarea></label>
+        <button id="write-memory" type="button" disabled>写入 RAM…</button>
+      </form>
+    </section>
+  </main>
+  <script nonce="@@NONCE@@" src="@@SCRIPT@@"></script>
+</body>
+</html>

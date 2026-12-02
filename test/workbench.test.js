@@ -8,10 +8,14 @@ const manifest = require('../package.json');
 
 const html = readFileSync(path.join(__dirname, '..', 'media', 'project.html'), 'utf8');
 
-test('the HPM activity container exposes native workbench navigation', () => {
+test('the HPM activity container exposes native workbench navigation and live watch view', () => {
     const views = manifest.contributes.views['hpm-assistant'];
-    assert.deepEqual(views.map(({ id, type }) => [id, type]), [['hpmAssistant.navigation', undefined]]);
+    assert.deepEqual(views.map(({ id, type }) => [id, type]), [
+        ['hpmAssistant.navigation', undefined],
+        ['hpmAssistant.liveWatch', 'webview'],
+    ]);
     assert.ok(manifest.contributes.commands.some(({ command }) => command === 'hpmAssistant.configureCmake'));
+    assert.ok(manifest.contributes.commands.some(({ command }) => command === 'hpmAssistant.openLiveWatch'));
 });
 
 test('the workbench keeps independent actions and links each primary tab to a page', () => {
@@ -24,4 +28,6 @@ test('the workbench keeps independent actions and links each primary tab to a pa
         ['compile', 'flash', 'debug']);
     assert.doesNotMatch(overview, /data-action="buildFlash"/);
     assert.match(html, /data-action="previewSources"/);
+    assert.match(html, /data-action="openLiveWatch"/);
+    assert.match(html, /data-action="tasks"/);
 });

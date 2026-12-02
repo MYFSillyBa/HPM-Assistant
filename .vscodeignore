@@ -2,3 +2,7 @@ test/**
 *.vsix
 .git/**
 .gitignore
+vendor/signal-dock/web/**
+vendor/signal-dock/build.mjs
+vendor/live-watch/src/**
+vendor/live-watch/build.mjs

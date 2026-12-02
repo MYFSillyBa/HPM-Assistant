@@ -138,6 +138,11 @@
                         <button type="button" data-action="chooseSourceProject" class="quiet" data-en="Choose another project…" hidden>选择其他工程…</button>
                     </div>
                 </section>
+                <section id="history-settings" class="card" aria-labelledby="history-label">
+                    <h2 id="history-label" data-en="Change history">变更历史</h2>
+                    <div class="actions"><button type="button" data-action="history" data-en="Show history">查看记录</button></div>
+                    <div id="history-result" class="feature-result" aria-live="polite"></div>
+                </section>
             </section>
 
             <section id="page-tools" role="tabpanel" aria-labelledby="tab-tools" hidden>
@@ -155,13 +160,25 @@
                             <label><span data-en="Toolchain">工具链</span><input data-tool="toolchain" placeholder="toolchains/…"></label>
                             <label><span>CMake</span><input data-tool="cmake" placeholder="cmake.exe"></label>
                             <label><span>Ninja</span><input data-tool="ninja" placeholder="ninja.exe"></label>
-                            <label><span>Python</span><input data-tool="python" placeholder="python.exe"></label>
+                            <label><span data-en="SDK script interpreter">SDK 脚本解释器</span><input data-tool="python" placeholder="python.exe"></label>
                             <label><span>OpenOCD</span><input data-tool="openocd" placeholder="openocd.exe"></label>
                             <label><span>RISC-V GDB</span><input data-tool="gdb" placeholder="riscv32-unknown-elf-gdb.exe"></label>
                             <label><span data-en="Toolchain variant">工具链类型</span><select data-tool="variant"></select></label>
                         </div>
                         <button type="button" data-action="environment" data-en="Reload environment">加载工具设置</button>
                     </details>
+                </section>
+                <section id="clangd-settings" class="card" aria-labelledby="clangd-label">
+                    <h2 id="clangd-label">clangd</h2>
+                    <p data-en="Use the compile database and RISC-V compiler from the selected build.">使用当前构建的编译数据库和 RISC-V 编译器。</p>
+                    <div class="actions"><button type="button" data-action="clangd" data-en="Preview clangd settings">预览 clangd 配置</button></div>
+                </section>
+                <section id="serial-tools" class="card" aria-labelledby="serial-tools-label">
+                    <h2 id="serial-tools-label" data-en="Serial and signals">串口与波形</h2>
+                    <div class="actions">
+                        <button type="button" data-action="openSerialTerminal" data-en="Serial terminal">串口终端</button>
+                        <button type="button" data-action="openSignals" data-en="Signal Dock">信号波形</button>
+                    </div>
                 </section>
             </section>
 
@@ -171,8 +188,11 @@
                     <div class="actions">
                         <button type="button" data-action="server" data-en="Start GDB Server">启动 GDB Server</button>
                         <button type="button" data-action="stopServer" data-en="Stop GDB Server" hidden>停止 GDB Server</button>
+                        <button type="button" data-action="inspectProbe" data-en="Check scripts and probe">检查脚本与探针</button>
+                        <button type="button" data-action="connectProbe" data-en="Test target connection">测试目标连接</button>
                     </div>
                     <p id="hardware-hint"></p>
+                    <div id="inspectProbe-result" class="feature-result" aria-live="polite"></div>
                     <details>
                         <summary data-en="OpenOCD settings">OpenOCD 设置</summary>
                         <div class="grid advanced">
@@ -196,6 +216,39 @@
                             </div>
                         </div>
                     </details>
+                </section>
+                <section id="firmware-tools" class="card" aria-labelledby="firmware-label">
+                    <h2 id="firmware-label" data-en="Firmware memory and faults">固件内存与异常</h2>
+                    <div class="actions">
+                        <button type="button" data-action="firmwareReport" data-en="Analyze selected build">分析当前构建</button>
+                        <button type="button" data-action="firmwareReport" data-field="browse" data-en="Analyze another ELF…">分析其他 ELF…</button>
+                    </div>
+                    <div id="firmwareReport-result" class="feature-result"></div>
+                    <details>
+                        <summary data-en="Decode RISC-V fault">解析 RISC-V 异常</summary>
+                        <div class="grid advanced">
+                            <label><span>mcause</span><input id="mcause" maxlength="32" placeholder="0x00000002"></label>
+                            <label><span>mepc</span><input id="mepc" maxlength="32" placeholder="0x80000000"></label>
+                            <label><span>mtval</span><input id="mtval" maxlength="32" placeholder="0x00000000"></label>
+                        </div>
+                        <div class="actions">
+                            <button type="button" data-action="faultReport" data-en="Decode with selected build">解析当前构建</button>
+                            <button type="button" data-action="faultReport" data-field="browse" data-en="Decode with another ELF…">使用其他 ELF 解析…</button>
+                        </div>
+                        <div id="faultReport-result" class="feature-result" aria-live="polite"></div>
+                    </details>
+                </section>
+                <section id="runtime-tools" class="card" aria-labelledby="runtime-label">
+                    <h2 id="runtime-label" data-en="Runtime debugging">运行时调试</h2>
+                    <p data-en="Connect to an HPM Assistant debug session or GDB Server to use RISC-V SBA.">通过 HPM助手 启动调试或 GDB Server 后，可用 RISC-V SBA 查看运行中的目标。</p>
+                    <div class="actions">
+                        <button type="button" data-action="openLiveWatch" data-en="Open Live Variables">打开实时变量查看</button>
+                        <button type="button" data-action="openPeripheralRegisters" data-en="Peripheral registers">外设寄存器</button>
+                        <button type="button" data-action="openMemoryViewer" data-en="Memory viewer">内存查看器</button>
+                        <button type="button" data-action="openRtosViewer" data-en="FreeRTOS viewer">FreeRTOS 任务视图</button>
+                        <button type="button" data-action="tasks" data-en="Refresh FreeRTOS tasks">刷新 FreeRTOS 任务</button>
+                    </div>
+                    <div id="tasks-result" class="feature-result"></div>
                 </section>
             </section>
         </fieldset>

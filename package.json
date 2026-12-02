@@ -2,8 +2,8 @@
     "name": "hpm-assistant",
     "displayName": "HPM助手",
     "description": "配置 HPM SDK 工程，并在 VS Code 内编译、烧录和调试。",
-    "version": "0.4.0",
-    "publisher": "hpm-assistant",
+    "version": "0.6.0",
+    "publisher": "MYFSillyBa",
     "repository": {
         "type": "git",
         "url": "https://github.com/MYFSillyBa/HPM-Assistant.git"
@@ -20,6 +20,10 @@
         "Other"
     ],
     "main": "./src/extension.js",
+    "activationEvents": [
+        "onStartupFinished",
+        "onView:hpmAssistant.liveWatch"
+    ],
     "capabilities": {
         "virtualWorkspaces": false
     },
@@ -37,7 +41,15 @@
             "hpm-assistant": [
                 {
                     "id": "hpmAssistant.navigation",
-                    "name": "工程导航"
+                    "name": "工程导航",
+                    "when": "!hpmAssistant.liveWatchExpanded",
+                    "initialSize": 1
+                },
+                {
+                    "id": "hpmAssistant.liveWatch",
+                    "name": "实时变量查看",
+                    "type": "webview",
+                    "initialSize": 2
                 }
             ]
         },
@@ -51,6 +63,69 @@
                 "command": "hpmAssistant.openProjectTools",
                 "title": "打开工作台",
                 "category": "HPM助手"
+            },
+            {
+                "command": "hpmAssistant.compile",
+                "title": "编译",
+                "category": "HPM助手"
+            },
+            {
+                "command": "hpmAssistant.flash",
+                "title": "烧录",
+                "category": "HPM助手"
+            },
+            {
+                "command": "hpmAssistant.debug",
+                "title": "启动调试",
+                "category": "HPM助手"
+            },
+            {
+                "command": "hpmAssistant.openSerialTerminal",
+                "title": "打开串口终端",
+                "category": "HPM助手"
+            },
+            {
+                "command": "hpmAssistant.openSignals",
+                "title": "打开信号波形",
+                "category": "HPM助手"
+            },
+            {
+                "command": "hpmAssistant.openLiveWatch",
+                "title": "打开实时变量查看",
+                "category": "HPM助手",
+                "icon": "media/live-watch-label.svg"
+            },
+            {
+                "command": "hpmAssistant.openPeripheralRegisters",
+                "title": "打开外设寄存器",
+                "category": "HPM助手"
+            },
+            {
+                "command": "hpmAssistant.openRtosViewer",
+                "title": "打开 FreeRTOS 任务",
+                "category": "HPM助手"
+            },
+            {
+                "command": "hpmAssistant.openMemoryViewer",
+                "title": "打开内存查看器",
+                "category": "HPM助手"
+            }
+        ],
+        "keybindings": [
+            {
+                "command": "hpmAssistant.compile",
+                "key": "f8",
+                "when": "hpmAssistant.shortcutsActive && !inDebugMode && !terminalFocus"
+            },
+            {
+                "command": "hpmAssistant.flash",
+                "key": "f7",
+                "when": "hpmAssistant.shortcutsActive && !inDebugMode && !terminalFocus"
+            },
+            {
+                "command": "hpmAssistant.debug",
+                "key": "f6",
+                "when": "hpmAssistant.shortcutsActive && !inDebugMode && !terminalFocus"
             }
         ],
         "configuration": {
@@ -61,12 +136,46 @@
                     "default": "",
                     "scope": "resource",
                     "description": "包含 cmd_params.yaml 的 HPM SDK 环境目录。"
+                },
+                "hpmAssistant.liveWatch.gdbPath": {
+                    "type": "string",
+                    "default": "",
+                    "scope": "machine-overridable",
+                    "description": "RISC-V GDB 可执行文件路径。留空时使用当前调试器或 HPM SDK 工具链。"
+                },
+                "hpmAssistant.liveWatch.elfPath": {
+                    "type": "string",
+                    "default": "",
+                    "scope": "machine-overridable",
+                    "description": "带调试符号的 ELF 固件。留空时自动识别当前构建或调试中的固件。"
+                },
+                "hpmAssistant.liveWatch.nonCacheableConfigured": {
+                    "type": "boolean",
+                    "default": false,
+                    "scope": "resource",
+                    "description": "固件已在所用核心配置 PMA，将 ELF 的 .noncacheable 区段设为非缓存。当固件保证这一点时，允许通过 SBA 写入这些区段。"
                 }
             }
         }
     },
     "scripts": {
         "test": "node --test",
-        "package": "vsce package --no-dependencies --skip-license"
+        "build:signals": "node vendor/signal-dock/build.mjs",
+        "build:live-watch": "node vendor/live-watch/build.mjs",
+        "vscode:prepublish": "npm run build:signals && npm run build:live-watch",
+        "package": "vsce package --skip-license"
+    },
+    "dependencies": {
+        "csv-parse": "7.0.3",
+        "iconv-lite": "0.7.3",
+        "saxes": "6.0.0",
+        "serialport": "12.0.0",
+        "yaml": "^2"
+    },
+    "devDependencies": {
+        "@vscode/vsce": "3.7.1",
+        "esbuild": "0.28.2",
+        "html-to-image": "1.11.13",
+        "three": "0.187.0"
     }
 }

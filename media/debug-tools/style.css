@@ -1,0 +1,40 @@
+:root {
+  color-scheme: light dark;
+  --border: var(--vscode-panel-border, #8885);
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body {
+  margin: 0 auto;
+  padding: 18px max(16px, 3vw);
+  max-width: 1320px;
+  color: var(--vscode-foreground);
+  background: var(--vscode-editor-background);
+  font: var(--vscode-font-size, 13px) var(--vscode-font-family, sans-serif);
+}
+nav, .controls { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin: 0 0 14px; }
+nav { padding-bottom: 8px; border-bottom: 1px solid var(--border); }
+button, input, select, textarea {
+  font: inherit;
+  color: var(--vscode-input-foreground);
+  background: var(--vscode-input-background);
+  border: 1px solid var(--vscode-input-border, var(--border));
+  border-radius: 4px;
+  padding: 5px 8px;
+}
+button { cursor: pointer; background: var(--vscode-button-secondaryBackground); color: var(--vscode-button-secondaryForeground); }
+button[aria-current="page"], button:enabled:hover { background: var(--vscode-button-background); color: var(--vscode-button-foreground); }
+button:disabled { opacity: .55; cursor: default; }
+button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible { outline: 1px solid var(--vscode-focusBorder); }
+#notice { padding: 8px; border: 1px solid var(--border); white-space: pre-wrap; }
+#notice[data-error="true"] { color: var(--vscode-errorForeground); }
+.scroll { overflow: auto; min-width: 0; }
+.split { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 15px; }
+table { width: 100%; border-collapse: collapse; }
+td, th { text-align: left; border-bottom: 1px solid var(--border); padding: 5px 8px; white-space: nowrap; }
+th { color: var(--vscode-descriptionForeground); }
+td, textarea, #memory-state { font-family: var(--vscode-editor-font-family, monospace); }
+.bytes { display: grid; gap: 8px; margin: 14px 0 8px; }
+textarea { resize: vertical; }
+#memory-length { width: 75px; }
+@media (max-width: 690px) { .split { grid-template-columns: minmax(0, 1fr); } }

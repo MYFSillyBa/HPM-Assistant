@@ -1,5 +1,7 @@
 *.vsix
 node_modules/
+vendor/signal-dock/dist/
+vendor/live-watch/dist/
 .vscode-test/
 __pycache__/
 *.py[cod]

@@ -333,6 +333,35 @@ p { margin: 0; }
 
 .result-card { margin-top: 15px; }
 
+.feature-result:not(:empty) { margin-top: 12px; }
+
+.feature-result > code { overflow-wrap: anywhere; }
+
+.feature-table-wrap {
+    width: 100%;
+    overflow: auto;
+}
+
+.feature-table {
+    width: 100%;
+    border-collapse: collapse;
+    text-align: left;
+}
+
+.feature-table th,
+.feature-table td {
+    padding: 6px 8px;
+    border-bottom: 1px solid var(--outline);
+    vertical-align: top;
+    white-space: pre-line;
+    overflow-wrap: anywhere;
+}
+
+.feature-table th { color: var(--muted); }
+
+.check-status[data-kind="ok"] { color: var(--vscode-testing-iconPassed, var(--text)); }
+.check-status[data-kind="failed"] { color: var(--vscode-errorForeground, var(--text)); }
+
 .result-actions {
     justify-content: flex-end;
     margin-top: 6px;

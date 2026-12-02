@@ -15,6 +15,8 @@ let language = 'zh';
 let lastState;
 let changingTools = false;
 let activePage;
+const featureData = new Map();
+const word = (zh, en) => language === 'en' ? en : zh;
 
 function send(action, field) {
     const form = { language };
@@ -23,7 +25,9 @@ function send(action, field) {
         form.overrides = Object.fromEntries(tools.map(input => [input.dataset.tool, input.value]));
         changingTools = false;
     }
-    vscode.postMessage({ action, field, form });
+    let input;
+    if (action === 'faultReport') input = Object.fromEntries(['mcause', 'mepc', 'mtval'].map(key => [key, get(key).value]));
+    vscode.postMessage({ action, field, form, input });
 }
 
 function options(input, items, selected) {
@@ -114,10 +118,131 @@ function renderFeedback(state) {
     }
 }
 
+function element(tag, text) {
+    const node = document.createElement(tag);
+    if (text !== undefined) node.textContent = String(text);
+    return node;
+}
+
+function table(headings, rows) {
+    const scroll = element('div');
+    scroll.className = 'feature-table-wrap';
+    const grid = element('table');
+    grid.className = 'feature-table';
+    const headers = element('tr');
+    for (const heading of headings) {
+        const cell = element('th', heading);
+        cell.scope = 'col';
+        headers.append(cell);
+    }
+    const head = element('thead');
+    head.append(headers);
+    const body = element('tbody');
+    for (const values of rows) {
+        const row = element('tr');
+        for (const value of values) {
+            const cell = element('td');
+            if (value instanceof Node) cell.append(value);
+            else cell.textContent = value ?? '—';
+            row.append(cell);
+        }
+        body.append(row);
+    }
+    grid.append(head, body);
+    scroll.append(grid);
+    return scroll;
+}
+
+function expandable(title, child) {
+    const details = element('details');
+    details.append(element('summary', title), child);
+    return details;
+}
+
+const hex = value => Number.isFinite(value) ? '0x' + value.toString(16).padStart(8, '0') : undefined;
+const size = value => Number.isFinite(value) ? value.toLocaleString() + ' B' : undefined;
+
+function renderFeature(feature, data) {
+    const result = get(feature + '-result');
+    if (!result) return;
+    if (feature === 'history') {
+        if (!data.entries.length) {
+            result.replaceChildren(element('p', word('这个工作区暂无变更记录。', 'No changes recorded in this workspace.')));
+            return;
+        }
+        const rows = data.entries.map(entry => {
+            const button = element('button', word('预览恢复', 'Preview restore'));
+            button.type = 'button';
+            button.className = 'quiet';
+            button.addEventListener('click', () => send('restoreHistory', entry.id));
+            const time = new Date(entry.time).toLocaleString();
+            return [time, entry.label, entry.files.map(file => file.file).join('\n'), button];
+        });
+        result.replaceChildren(table([word('时间', 'Time'), word('操作', 'Change'), word('文件', 'File'), word('恢复', 'Restore')], rows));
+    }
+    if (feature === 'inspectProbe') {
+        const titles = { script: word('OpenOCD 脚本', 'OpenOCD scripts'), probe: word('探针', 'Probe'),
+            target: word('HPM 目标', 'HPM target'), flash: 'Flash bank' };
+        const states = {
+            ok: word('通过', 'Passed'), failed: word('失败', 'Failed'),
+            unknown: word('待确认', 'Unknown'), skipped: word('未执行', 'Skipped'),
+        };
+        result.replaceChildren(table([word('阶段', 'Stage'), word('状态', 'Status'), word('详情', 'Details')],
+            Object.entries(titles).map(([key, label]) => {
+                const stage = data[key];
+                const status = element('span', states[stage.status] ?? stage.status);
+                status.className = 'check-status';
+                status.dataset.kind = stage.status;
+                const devices = stage.devices?.map(device => device.name || device.instanceId).filter(Boolean).join(', ');
+                return [label, status, devices ? stage.message + '\n' + devices : stage.message];
+            })));
+    }
+    if (feature === 'firmwareReport') {
+        result.replaceChildren(
+            element('code', data.elf),
+            table([word('内存区域', 'Memory region'), word('起始地址', 'Start'), word('已用', 'Used'), word('容量', 'Capacity'), word('占用率', 'Usage')],
+                data.regions.map(region => [
+                    region.name, hex(region.origin), size(region.used), size(region.length),
+                    region.length ? (region.used * 100 / region.length).toFixed(1) + '%' : undefined,
+                ])),
+            expandable(word('ELF 区段', 'ELF sections'), table(
+                [word('区段', 'Section'), 'VMA', 'LMA', word('大小', 'Size')],
+                data.sections.map(section => [section.name, hex(section.vma), hex(section.lma), size(section.size)]))),
+            expandable(word('函数和变量大小', 'Function and variable sizes'), table(
+                [word('符号', 'Symbol'), word('类别', 'Kind'), word('地址', 'Address'), word('大小', 'Size')],
+                data.symbols.map(symbol => [symbol.name, symbol.kind, hex(symbol.address), size(symbol.size)]))),
+            expandable(word('目标文件大小', 'Object file sizes'), table(
+                [word('目标文件', 'Object file'), word('大小', 'Size')],
+                data.objects.map(object => [object.name, size(object.size)]))),
+            ...data.notes.map(note => element('p', note)),
+        );
+    }
+    if (feature === 'faultReport') {
+        const location = data.frames.map(frame => [frame.function, frame.file && (frame.file + (frame.line ? ':' + frame.line : ''))]
+            .filter(Boolean).join(' · '));
+        const title = data.description + ' · ' + (data.interrupt ? word('中断', 'Interrupt') : word('异常', 'Exception')) + ' ' + data.code;
+        result.replaceChildren(element('strong', title), element('p', [
+            'mcause ' + data.mcause, 'mepc ' + data.mepc, data.mtval && 'mtval ' + data.mtval,
+        ].filter(Boolean).join(' · ')), ...[...location, ...data.evidence].map(line => element('p', line)));
+    }
+    if (feature === 'tasks') {
+        if (!data.length) {
+            result.replaceChildren(element('p', word('当前没有已创建的 FreeRTOS 任务。', 'No FreeRTOS tasks have been created.')));
+            return;
+        }
+        result.replaceChildren(table([
+            word('任务', 'Task'), word('状态', 'State'), word('优先级', 'Priority'), 'Core', 'TCB',
+            word('栈基址', 'Stack base'), word('已保存栈指针', 'Saved stack pointer'), word('栈边界', 'Stack limit'),
+        ], data.map(task => [task.name, task.status, task.priority, task.core, hex(task.address),
+            hex(task.stack), hex(task.top), hex(task.end)])));
+    }
+}
+
 function render(state) {
     if (lastState?.form.sdkRoot !== state.form.sdkRoot) changingTools = false;
     lastState = state;
     const form = state.form;
+    const previousLanguage = language;
     language = form.language ?? 'zh';
     document.documentElement.lang = language === 'en' ? 'en' : 'zh-CN';
     for (const { element, zh, en } of translation) element.textContent = language === 'en' ? en : zh;
@@ -184,8 +309,13 @@ function render(state) {
             button.disabled = !state.boardReady;
         }
         if (action === 'stopServer') button.hidden = !state.server;
+        if (action === 'clangd' || (['faultReport', 'firmwareReport'].includes(action) && !button.dataset.field)) button.disabled = !state.canBuild;
+        if (action === 'inspectProbe') button.disabled = !state.boardReady;
+        if (action === 'connectProbe') button.disabled = !state.boardReady || Boolean(state.server);
+        if (action === 'tasks') button.disabled = !state.server;
     }
     renderFeedback(state);
+    if (previousLanguage !== language) for (const [feature, data] of featureData) renderFeature(feature, data);
 }
 
 for (const button of buttons) button.addEventListener('click', () => send(button.dataset.action, button.dataset.field));
@@ -221,5 +351,9 @@ window.addEventListener('message', ({ data }) => {
     if (data?.type === 'state') render(data);
     if (data?.type === 'log') setLog(log.textContent + data.chunk);
     if (data?.type === 'replaceLog') setLog(data.chunk);
+    if (data?.type === 'feature') {
+        featureData.set(data.feature, data.data);
+        renderFeature(data.feature, data.data);
+    }
 });
 send('ready');

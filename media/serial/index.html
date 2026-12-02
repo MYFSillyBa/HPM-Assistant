@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src @@CSP@@; script-src 'nonce-@@NONCE@@';">
+    <link rel="stylesheet" href="@@STYLE@@">
+    <title>HPM 串口终端</title>
+</head>
+<body>
+<main>
+    <header>
+        <h1>串口终端</h1>
+        <div class="actions">
+            <button type="button" data-action="export">导出日志</button>
+            <button type="button" data-action="clear">清空</button>
+        </div>
+    </header>
+    <section aria-label="串口设置" class="connection">
+        <label class="port-label" for="port">串口设备
+            <select id="port"><option value="">选择串口</option></select>
+        </label>
+        <label for="baud">波特率
+            <input id="baud" inputmode="numeric" list="baud-rates" value="115200">
+        </label>
+        <datalist id="baud-rates">
+            <option value="9600"><option value="19200"><option value="38400"><option value="57600">
+            <option value="115200"><option value="230400"><option value="460800"><option value="921600">
+            <option value="1000000"><option value="2000000">
+        </datalist>
+        <div class="actions">
+            <button type="button" data-action="refresh">刷新端口</button>
+            <button type="button" data-action="open" class="primary" disabled>打开串口</button>
+            <button type="button" data-action="close" hidden>关闭串口</button>
+        </div>
+    </section>
+    <p id="status" role="status" aria-live="polite">正在刷新串口列表…</p>
+    <section class="monitor" aria-labelledby="log-heading">
+        <div class="monitor-tools">
+            <h2 id="log-heading">收发记录</h2>
+            <div class="actions">
+                <label for="display-mode">显示
+                    <select id="display-mode"><option value="text">文本 · UTF-8</option><option value="hex">HEX</option></select>
+                </label>
+                <label class="check"><input type="checkbox" id="timestamps" checked> 时间戳</label>
+                <span id="counts">RX 0 B · TX 0 B</span>
+            </div>
+        </div>
+        <pre id="log" tabindex="0" aria-labelledby="log-heading"></pre>
+    </section>
+    <form id="send-form" aria-label="发送串口数据">
+        <label for="payload">发送内容</label>
+        <textarea id="payload" rows="3" maxlength="131072" spellcheck="false"></textarea>
+        <div class="actions">
+            <label for="send-mode">发送格式
+                <select id="send-mode"><option value="text">文本 · UTF-8</option><option value="hex">HEX</option></select>
+            </label>
+            <label for="newline">行尾
+                <select id="newline">
+                    <option value="none">不追加</option><option value="lf">LF</option><option value="crlf">CRLF</option><option value="cr">CR</option>
+                </select>
+            </label>
+            <button type="submit" id="send" class="primary" disabled>发送</button>
+        </div>
+    </form>
+</main>
+<script nonce="@@NONCE@@" src="@@SCRIPT@@"></script>
+</body>
+</html>

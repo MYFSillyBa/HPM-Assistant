@@ -58,7 +58,7 @@ function servicePort(service, value) {
 async function createOpenOcdPlan(environment, board, options = {}) {
     const { mode = 'server', buildType, speed, serial, transport = 'jtag' } = options;
     const memory = buildMemory(buildType);
-    if (!['flash', 'debug', 'server'].includes(mode)) {
+    if (!['flash', 'debug', 'server', 'inspection'].includes(mode)) {
         throw new Error(`未知的 OpenOCD 操作：${mode}`);
     }
     if (mode === 'flash' && memory !== 'flash') {
@@ -73,9 +73,13 @@ async function createOpenOcdPlan(environment, board, options = {}) {
     if (speed != null && (!Number.isSafeInteger(speed) || speed < 1 || speed > 2147483647)) {
         throw new Error('DAPLink 时钟频率必须为正整数，单位为 kHz。');
     }
-    const port = mode === 'flash' ? undefined : options.port ?? 3333;
+    const port = (mode === 'flash' || mode === 'inspection') ? undefined : options.port ?? 3333;
     if (port != null && (!Number.isSafeInteger(port) || port < 1 || port > 65535)) {
         throw new Error('GDB 端口必须是 1 到 65535 之间的整数。');
+    }
+    const tclPort = port == null ? undefined : options.tclPort;
+    if (tclPort != null && (!Number.isSafeInteger(tclPort) || tclPort < 1 || tclPort > 65535 || tclPort === port)) {
+        throw new Error('OpenOCD Tcl 端口无效或与 GDB 端口冲突。');
     }
     if (!(await isFile(environment.openocd))) {
         throw new Error('找不到 HPM OpenOCD，请检查 HPM SDK 工具环境。');
@@ -84,7 +88,7 @@ async function createOpenOcdPlan(environment, board, options = {}) {
         throw new Error('找不到 HPM 工具链的 RISC-V GDB。');
     }
     const elf = options.elf && path.resolve(options.elf);
-    if (mode !== 'server' && (!elf || path.extname(elf).toLowerCase() !== '.elf' || !(await isFile(elf)))) {
+    if ((mode === 'flash' || mode === 'debug') && (!elf || path.extname(elf).toLowerCase() !== '.elf' || !(await isFile(elf)))) {
         throw new Error('找不到构建生成的 ELF 文件，请先编译工程。');
     }
 
@@ -95,9 +99,12 @@ async function createOpenOcdPlan(environment, board, options = {}) {
     if (!(await isFile(probeConfig))) {
         throw new Error(`HPM SDK 缺少 DAPLink 配置：${probeConfig}`);
     }
-    const socName = board.openocdSoc;
+    let socName = board.openocdSoc;
+    if (mode === 'flash' || mode === 'inspection') {
+        socName = socName?.replace(/-dual-core(?=\.cfg$|$)/i, '-single-core');
+    }
     const socConfig = options.socConfig ? path.resolve(boardDirectory, options.socConfig) :
-        socName && path.join(sdkScripts, 'soc', configName(mode === 'flash' ? socName.replace(/-dual-core(?=\.cfg$|$)/i, '-single-core') : socName));
+        socName && path.join(sdkScripts, 'soc', configName(socName));
     if (!(await isFile(socConfig))) {
         throw new Error(`找不到开发板的 OpenOCD SoC 配置：${socConfig ?? board.soc ?? boardId}。请检查板卡的 openocd-soc 或指定 SoC 配置。`);
     }
@@ -129,7 +136,8 @@ async function createOpenOcdPlan(environment, board, options = {}) {
     if (boardConfig) {
         args.push('-f', openOcdPath(boardConfig));
     }
-    args.push('-c', `bindto ${host}`, '-c', servicePort('tcl', 'disabled'), '-c', servicePort('telnet', 'disabled'),
+    if (tclPort) args.push('-f', openOcdPath(path.join(__dirname, 'hpm-live-openocd.tcl')));
+    args.push('-c', `bindto ${host}`, '-c', servicePort('tcl', tclPort ?? 'disabled'), '-c', servicePort('telnet', 'disabled'),
         '-c', servicePort('gdb', port ?? 'disabled'));
     args.push('-c', 'if {![string equal [transport select] $TRANSPORT]} {echo {HPM OpenOCD: the probe did not select the requested transport}; shutdown error}');
     if (mode === 'debug') {
@@ -144,7 +152,12 @@ async function createOpenOcdPlan(environment, board, options = {}) {
     if (needsFlash) {
         args.push('-c', checkFlashBanks);
     }
-    if (mode === 'flash') {
+    if (mode === 'inspection') {
+        args.unshift('-c', 'noinit');
+        args.push('-c', 'echo {HPM inspection scripts loaded}; flash banks',
+            '-c', 'init; set hpm_target [lindex [target names] 0]; if {$hpm_target ne {} && [${hpm_target} was_examined]} {echo {HPM inspection target examined}}',
+            '-c', 'shutdown');
+    } else if (mode === 'flash') {
         args.push('-c', `program {${openOcdPath(elf)}} verify reset exit`);
     } else {
         // OpenOCD can open the GDB port even when it cannot examine the RISC-V target.
@@ -153,8 +166,8 @@ async function createOpenOcdPlan(environment, board, options = {}) {
     }
     return {
         executable: environment.openocd, args, cwd: sdkScripts, env: environment.env,
-        port, elf, probeConfig, socConfig, boardConfig, buildType,
-        readinessMarker: mode === 'flash' ? undefined : readinessMarker,
+        port, tclPort, elf, probeConfig, socConfig, boardConfig, buildType,
+        readinessMarker: port === undefined ? undefined : readinessMarker,
     };
 }
 
@@ -173,7 +186,9 @@ async function startGdbServer(plan, { onOutput, timeoutMs = 10000, signal } = {}
         windowsHide: true,
     });
     const listeningLog = new RegExp(`Listening on port ${plan.port}\\s+for gdb connections`, 'i');
+    const tclLog = plan.tclPort && new RegExp(`Listening on port ${plan.tclPort}\\s+for tcl connections`, 'i');
     let listening = false;
+    let listeningTcl = !tclLog;
     let initialized = !plan.readinessMarker;
     let startupOutput = '';
     let failure;
@@ -221,8 +236,9 @@ async function startGdbServer(plan, { onOutput, timeoutMs = 10000, signal } = {}
                     outputTail = (outputTail + text).slice(-8192);
                     startupOutput = (startupOutput + text).slice(-8192);
                     listening ||= listeningLog.test(outputTail);
+                    listeningTcl ||= tclLog.test(outputTail);
                     initialized ||= Boolean(plan.readinessMarker && outputTail.includes(plan.readinessMarker));
-                    if (listening && initialized && !failure) {
+                    if (listening && listeningTcl && initialized && !failure) {
                         resolve();
                     }
                 });
@@ -235,7 +251,7 @@ async function startGdbServer(plan, { onOutput, timeoutMs = 10000, signal } = {}
     } finally {
         clearTimeout(timeout);
     }
-    return { port: plan.port, exited, stop };
+    return { port: plan.port, tclPort: plan.tclPort, exited, stop };
 }
 
 function createDebugConfiguration(environment, plan, { cwd, buildType = plan.buildType } = {}) {

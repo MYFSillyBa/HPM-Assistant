@@ -1,19 +1,8 @@
 const assert = require('node:assert/strict');
-const { execFileSync } = require('node:child_process');
 const fs = require('node:fs/promises');
 const os = require('node:os');
 const path = require('node:path');
 const test = require('node:test');
-
-const python = (() => {
-    for (const candidate of ['python3', 'python']) {
-        try {
-            return execFileSync(candidate, ['-c', 'import sys, yaml; print(sys.executable)'], {
-                encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore']
-            }).trim();
-        } catch {}
-    }
-})();
 
 function sdk() {
     return require('../src/hpm-sdk');
@@ -31,7 +20,7 @@ async function fixture(t) {
     return { root, write };
 }
 
-test('SDK 环境采用 YAML 路径并只更新子进程环境', { skip: !python }, async (t) => {
+test('SDK 环境直接读取 YAML 并只更新子进程环境', async (t) => {
     const { root, write } = await fixture(t);
     const suffix = process.platform === 'win32' ? '.exe' : '';
     await write('cmd_params.yaml', [
@@ -50,7 +39,7 @@ test('SDK 环境采用 YAML 路径并只更新子进程环境', { skip: !python 
     await write(`openocd tree/openocd${suffix}`);
     const previousSdk = process.env.HPM_SDK_BASE;
 
-    const environment = await sdk().resolveEnvironment(root, { python });
+    const environment = await sdk().resolveEnvironment(root);
     assert.equal(environment.cmake, defaultCmake);
     assert.equal(environment.gdb, gdb);
     assert.equal(environment.defaultBoard, 'example');
@@ -58,10 +47,11 @@ test('SDK 环境采用 YAML 路径并只更新子进程环境', { skip: !python 
     assert.deepEqual(environment.profiles, ['debug', 'release']);
     assert.equal(environment.env.HPM_SDK_BASE, path.join(root, 'sdk tree').replaceAll('\\', '/'));
     assert.equal(process.env.HPM_SDK_BASE, previousSdk);
-    assert.equal((await sdk().resolveEnvironment(root, { python, cmake: explicitCmake })).cmake, explicitCmake);
+    assert.equal(environment.python, undefined);
+    assert.equal((await sdk().resolveEnvironment(root, { cmake: explicitCmake })).cmake, explicitCmake);
 });
 
-test('目录扫描支持自定义开发板并按硬件能力筛选示例', { skip: !python }, async (t) => {
+test('目录扫描支持自定义开发板并按硬件能力筛选示例', async (t) => {
     const { root, write } = await fixture(t);
     const cmake = 'find_package(hpm-sdk REQUIRED HINTS $ENV{HPM_SDK_BASE})\n';
     await write('sdk/boards/evk/evk.yaml', `board:
@@ -87,7 +77,7 @@ test('目录扫描支持自定义开发板并按硬件能力筛选示例', { ski
     const custom = await write('project/app/CMakeLists.txt', cmake);
     await write('project/app/build/invalid/CMakeLists.txt', `# ${cmake}`);
     await write('project/app/other/CMakeLists.txt', 'message("find_package(hpm-sdk REQUIRED)")\n');
-    const { boards, applications } = await sdk().readCatalog({ sdk: path.join(root, 'sdk'), python }, {
+    const { boards, applications } = await sdk().readCatalog({ sdk: path.join(root, 'sdk') }, {
         boardRoots: [path.join(root, 'project/board')], appRoots: [path.join(root, 'project')]
     });
 

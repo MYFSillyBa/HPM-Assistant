@@ -1,16 +1,13 @@
 'use strict';
 
-const { execFile } = require('node:child_process');
 const fs = require('node:fs/promises');
 const path = require('node:path');
-const { promisify } = require('node:util');
 const { isCleanBuildOutput } = require('./project-commands');
+const catalog = require('./hpm-catalog');
 
-const runFile = promisify(execFile);
 const isWindows = process.platform === 'win32';
 const executableSuffix = isWindows ? '.exe' : '';
 const cmakePath = (filename) => isWindows ? filename.replaceAll('\\', '/') : filename;
-const configurationTool = path.join(__dirname, 'hpm-catalog.py');
 const compilers = {
     gcc: ['riscv32-unknown-elf-gcc', 'riscv32-unknown-elf-gdb'],
     'nds-gcc': ['riscv32-elf-gcc', 'riscv32-elf-gdb'],
@@ -57,26 +54,14 @@ async function executable(location, names, label, required = true) {
     return undefined;
 }
 
-async function readSdkData(python, args, env) {
-    try {
-        const { stdout } = await runFile(python, ['-B', configurationTool, ...args], {
-            env, windowsHide: true, maxBuffer: 16 * 1024 * 1024
-        });
-        return JSON.parse(stdout);
-    } catch (error) {
-        const detail = error.stderr?.trim() || error.message;
-        throw new Error(`读取 HPM SDK 配置失败。请确认 Python 可导入 PyYAML。\n${detail}`, { cause: error });
-    }
-}
-
 function childEnvironment(paths) {
     const env = { ...process.env };
     const pathKey = isWindows ? Object.keys(env).find((name) => name.toUpperCase() === 'PATH') : 'PATH';
     const originalPath = env[pathKey];
     if (pathKey) delete env[pathKey];
     const directories = [
-        path.dirname(paths.cmake), path.dirname(paths.compiler), path.dirname(paths.python),
-        path.join(path.dirname(paths.python), 'Scripts'), path.dirname(paths.ninja),
+        path.dirname(paths.cmake), path.dirname(paths.compiler), path.dirname(paths.ninja),
+        ...(paths.python ? [path.dirname(paths.python), path.join(path.dirname(paths.python), 'Scripts')] : []),
         paths.openocd && path.dirname(paths.openocd), path.join(paths.root, 'tools', 'scripts')
     ];
     env.PATH = [...new Set(directories), originalPath].filter(Boolean).join(path.delimiter);
@@ -92,15 +77,8 @@ async function resolveEnvironment(root, overrides = {}) {
     root = path.resolve(root);
     if (!(await stat(root))?.isDirectory()) throw new Error(`找不到 HPM SDK 环境目录（${root}）。`);
 
-    const configFile = path.join(root, 'cmd_params.yaml');
+    const metadata = await catalog.readYaml(path.join(root, 'cmd_params.yaml'));
     const pythonNames = ['python3', 'python'].map((name) => name + executableSuffix);
-    const standardPython = path.join(root, 'tools', 'python3');
-    let metadata = {};
-    if (await stat(configFile)) {
-        const configuredBootstrap = overrides.python || standardPython;
-        const bootstrap = await executable(path.resolve(root, configuredBootstrap), pythonNames, 'Python');
-        metadata = await readSdkData(bootstrap, ['config', configFile]);
-    }
     const locations = metadata.path || {};
     const locate = (key, configured, fallback) => path.resolve(root, overrides[key] || locations[configured] || fallback);
     const variants = Array.isArray(metadata.env?.HPM_SDK_TOOLCHAIN_VARIANT)
@@ -117,7 +95,7 @@ async function resolveEnvironment(root, overrides = {}) {
     const [cmake, ninja, python, openocd, compiler, gdb] = await Promise.all([
         executable(locate('cmake', 'CMAKE', 'tools/cmake'), ['cmake' + executableSuffix], 'CMake'),
         executable(locate('ninja', 'NINJA', 'tools/ninja'), ['ninja' + executableSuffix], 'Ninja'),
-        executable(locate('python', 'PYTHON3', 'tools/python3'), pythonNames, 'Python'),
+        executable(locate('python', 'PYTHON3', 'tools/python3'), pythonNames, 'Python', Boolean(overrides.python)),
         executable(locate('openocd', 'OPENOCD', 'tools/openocd'), ['openocd' + executableSuffix], 'OpenOCD', Boolean(overrides.openocd)),
         executable(bin, [compilerName + executableSuffix], 'RISC-V 编译器'),
         executable(locate('gdb', 'GDB', bin), [gdbName + executableSuffix], 'RISC-V GDB', Boolean(overrides.gdb))
@@ -143,7 +121,7 @@ async function resolveEnvironment(root, overrides = {}) {
 }
 
 async function readCatalog(environment, { boardRoots = [], appRoots = [] } = {}) {
-    return readSdkData(environment.python, ['catalog', environment.sdk, JSON.stringify({ boardRoots, appRoots })], environment.env);
+    return catalog.readCatalog(environment.sdk, { boardRoots, appRoots });
 }
 
 function compatibleApplications(applications, board, showSecondary = false) {
@@ -250,14 +228,14 @@ async function createBuildPlan(environment, { board, application, buildType, pro
         ['CUSTOM_GCC_LINKER_FILE', customLinker, equalPaths],
         ['CMAKE_MAKE_PROGRAM', environment.ninja, equalPaths, true],
         ['CMAKE_C_COMPILER', environment.compiler, equalPaths, true],
-        ['python_exec', environment.python, equalPaths, true]
+        ...(environment.python ? [['python_exec', environment.python, equalPaths, true]] : [])
     ]);
     const args = [
         '-S', cmakePath(source), '-B', cmakePath(destination), '-G', 'Ninja',
         `-DCMAKE_MAKE_PROGRAM=${cmakePath(environment.ninja)}`,
-        `-Dpython_exec=${cmakePath(environment.python)}`,
         `-DBOARD=${board.id}`, `-DHPM_BUILD_TYPE=${buildType}`, `-DCMAKE_BUILD_TYPE=${profile}`
     ];
+    if (environment.python) args.push(`-Dpython_exec=${cmakePath(environment.python)}`);
     if (searchPath) args.push(`-DBOARD_SEARCH_PATH=${cmakePath(searchPath)}`);
     if (customLinker) args.push(`-DCUSTOM_GCC_LINKER_FILE=${cmakePath(customLinker)}`);
     const command = { executable: environment.cmake, cwd: source, env: environment.env };
