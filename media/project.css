@@ -1,0 +1,397 @@
+:root {
+    --surface: var(--vscode-editor-background, #181b22);
+    --text: var(--vscode-foreground, #e2e8f1);
+    --muted: var(--vscode-descriptionForeground, #a9b6c5);
+    --outline: var(--vscode-panel-border, #3d495a);
+    --accent: var(--vscode-textLink-foreground, #84e2d7);
+    --chip-tint: #38bdb1;
+    --focus: var(--vscode-focusBorder, #49c1bd);
+    --secondary: var(--vscode-button-secondaryBackground, #293445);
+}
+
+* { box-sizing: border-box; }
+
+[hidden] { display: none !important; }
+
+body {
+    min-height: 100vh;
+    margin: 0;
+    color: var(--text);
+    background: var(--surface);
+    font-family: var(--vscode-font-family, "Segoe UI", sans-serif);
+    font-size: var(--vscode-font-size, 14px);
+    line-height: 1.5;
+}
+
+.workbench {
+    width: min(100%, 1120px);
+    margin-inline: auto;
+    padding: clamp(20px, 3vw, 28px) clamp(14px, 3vw, 35px) 70px;
+    min-width: 0;
+}
+
+.workbench-header {
+    display: grid;
+    grid-template-columns: 42px minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 12px 14px;
+    margin-bottom: 24px;
+}
+
+.project-icon {
+    display: block;
+    max-width: 100%;
+    height: auto;
+}
+
+.workspace h1 {
+    margin: 0;
+    font-size: clamp(20px, 2.8vw, 28px);
+    font-weight: 650;
+    line-height: 1.2;
+    letter-spacing: -.015em;
+    overflow-wrap: anywhere;
+}
+
+.workspace-path, #workbench-elf, pre {
+    font-family: var(--vscode-editor-font-family, Consolas, monospace);
+    overflow-wrap: anywhere;
+}
+
+.workspace-path {
+    display: block;
+    margin-top: 5px;
+    color: var(--muted);
+    font-size: .9em;
+}
+
+.workspace-path:empty { display: none; }
+
+.header-actions, .actions, .field-action, .quick-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+}
+
+.tabs {
+    display: flex;
+    align-items: stretch;
+    gap: clamp(4px, 1.7vw, 22px);
+    margin-bottom: 14px;
+    border-bottom: 1px solid var(--outline);
+    overflow-x: auto;
+}
+
+.tabs button {
+    position: relative;
+    min-height: 42px;
+    padding: 6px 11px 8px;
+    color: var(--text);
+    background: transparent;
+    border: 0;
+    border-bottom: 2px solid transparent;
+    border-radius: 5px 5px 0 0;
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+.tabs button[aria-selected=true] {
+    color: var(--accent);
+    border-bottom-color: currentColor;
+}
+
+.tabs button:hover:not(:disabled) {
+    background: var(--vscode-toolbar-hoverBackground, var(--secondary));
+}
+
+.tabs button:focus-visible { outline-offset: -3px; }
+
+.status {
+    margin: 0 0 14px;
+    padding: 10px 13px;
+    color: var(--text);
+    background: var(--vscode-textBlockQuote-background, var(--surface));
+    border-inline-start: 3px solid var(--vscode-textBlockQuote-border, var(--accent));
+    border-radius: 4px;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+
+.status:empty { display: none; }
+
+.status[data-kind=error] {
+    color: var(--vscode-errorForeground, #ff8e91);
+    border-inline-start-color: currentColor;
+}
+
+.status[data-kind=success] {
+    border-inline-start-color: var(--vscode-testing-iconPassed, var(--accent));
+}
+
+fieldset {
+    min-width: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
+}
+
+[role=tabpanel] {
+    display: grid;
+    gap: 14px;
+}
+
+.card {
+    display: grid;
+    min-width: 0;
+    gap: 14px;
+    padding: clamp(17px, 2.5vw, 28px);
+    border: 1px solid var(--outline);
+    border-radius: 10px;
+    background: var(--surface);
+}
+
+.card h2 {
+    margin: 0;
+    font-size: 18px;
+    font-weight: 650;
+    line-height: 1.35;
+}
+
+.command-card {
+    background: var(--surface);
+    background-image: radial-gradient(ellipse at top left, color-mix(in srgb, var(--chip-tint) 12%, transparent), transparent 66%);
+}
+
+.command-card h2 {
+    font-size: clamp(21px, 3vw, 27px);
+    letter-spacing: -.02em;
+}
+
+.quick-actions { gap: 10px; }
+
+.quick-actions button {
+    flex: 0 1 142px;
+    min-width: 82px;
+    min-height: 41px;
+    padding-inline: 14px;
+    text-align: start;
+    font-weight: 650;
+}
+
+.project-summary {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 13px 20px;
+    margin: 6px 0 0;
+    padding-top: 13px;
+    border-top: 1px solid var(--outline);
+}
+
+.project-summary dt {
+    margin-bottom: 3px;
+    color: var(--muted);
+    font-size: .92em;
+}
+
+.project-summary dd {
+    min-width: 0;
+    margin: 0;
+    font-weight: 600;
+    overflow-wrap: anywhere;
+}
+
+.firmware-detail {
+    grid-column: 1 / -1;
+    display: grid;
+    grid-template-columns: minmax(95px, 16%) minmax(0, 1fr);
+    align-items: baseline;
+    gap: 4px 13px;
+}
+
+#workbench-elf {
+    font-size: .92em;
+    font-weight: 400;
+}
+
+.grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 13px 16px;
+}
+
+.field, label:not(.check) {
+    display: grid;
+    min-width: 0;
+    gap: 6px;
+}
+
+.field-action input { flex: 1 1 155px; }
+
+.check {
+    display: flex;
+    align-items: center;
+    width: fit-content;
+    gap: 7px;
+}
+
+.check input {
+    margin: 0;
+    accent-color: var(--vscode-button-background, var(--accent));
+}
+
+.advanced { margin: 10px 0 6px; }
+
+summary {
+    width: fit-content;
+    color: var(--accent);
+    cursor: pointer;
+    font-weight: 600;
+}
+
+input:not([type=checkbox]), select {
+    width: 100%;
+    min-width: 0;
+    min-height: 31px;
+    padding: 4px 8px;
+    color: var(--vscode-input-foreground, var(--text));
+    background: var(--vscode-input-background, var(--surface));
+    border: 1px solid var(--vscode-input-border, var(--outline));
+    border-radius: 4px;
+    font: inherit;
+}
+
+input[readonly] { color: var(--muted); }
+
+select {
+    color: var(--vscode-dropdown-foreground, var(--text));
+    background: var(--vscode-dropdown-background, var(--secondary));
+}
+
+button {
+    min-height: 33px;
+    padding: 4px 11px;
+    color: var(--vscode-button-secondaryForeground, var(--text));
+    background: var(--secondary);
+    border: 1px solid var(--vscode-button-border, transparent);
+    border-radius: 6px;
+    font: inherit;
+    cursor: pointer;
+}
+
+button:hover:not(:disabled) {
+    background: var(--vscode-button-secondaryHoverBackground, var(--vscode-toolbar-hoverBackground, var(--secondary)));
+}
+
+button.primary {
+    color: var(--vscode-button-foreground, #fff);
+    background: var(--vscode-button-background, #14786f);
+}
+
+button.primary:hover:not(:disabled) {
+    background: var(--vscode-button-hoverBackground, #12645e);
+}
+
+button.quiet, button.text-action {
+    color: var(--accent);
+    background: transparent;
+}
+
+button.quiet:hover:not(:disabled) {
+    background: var(--vscode-toolbar-hoverBackground, var(--secondary));
+}
+
+button.text-action {
+    justify-self: start;
+    min-height: 30px;
+    padding-inline: 0;
+}
+
+button.text-action:hover:not(:disabled) {
+    background: transparent;
+    text-decoration: underline;
+}
+
+button:disabled, fieldset:disabled button {
+    opacity: .55;
+    cursor: default;
+}
+
+button:focus-visible, input:focus-visible, select:focus-visible, summary:focus-visible, pre:focus-visible {
+    outline: 1px solid var(--focus);
+    outline-offset: 2px;
+}
+
+p { margin: 0; }
+
+.card p, .card code {
+    color: var(--muted);
+    overflow-wrap: anywhere;
+}
+
+.card .error { color: var(--vscode-errorForeground, #ff8e91); }
+
+.result-card { margin-top: 15px; }
+
+.result-actions {
+    justify-content: flex-end;
+    margin-top: 6px;
+}
+
+pre {
+    min-height: 125px;
+    max-height: min(46vh, 380px);
+    margin: 7px 0 0;
+    padding: 11px;
+    overflow: auto;
+    color: var(--text);
+    background: var(--vscode-input-background, var(--surface));
+    border: 1px solid var(--outline);
+    border-radius: 5px;
+    font-size: .9em;
+    white-space: pre-wrap;
+}
+
+.workbench-footer {
+    position: fixed;
+    inset-inline: 0;
+    bottom: 0;
+    z-index: 2;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    padding: 8px clamp(14px, 2.5vw, 28px);
+    color: var(--muted);
+    background: var(--surface);
+    border-top: 1px solid var(--outline);
+}
+
+@media (max-width: 640px) {
+    .workbench-header {
+        grid-template-columns: 36px minmax(0, 1fr);
+        margin-bottom: 14px;
+    }
+
+    .header-actions {
+        grid-column: 1 / -1;
+        justify-content: flex-end;
+    }
+
+    .project-summary { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+@media (max-width: 470px) {
+    .grid { grid-template-columns: minmax(0, 1fr); }
+
+    .quick-actions button {
+        flex: 1 1 68px;
+        min-width: 0;
+        padding-inline: 8px;
+        text-align: center;
+    }
+
+    .tabs button { padding-inline: 7px; }
+
+    .firmware-detail { grid-template-columns: minmax(0, 1fr); }
+}

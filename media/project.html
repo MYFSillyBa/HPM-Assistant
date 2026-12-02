@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src @@CSP@@; style-src @@CSP@@; script-src 'nonce-@@NONCE@@';">
+    <link rel="stylesheet" href="@@STYLE@@">
+    <title>HPM 项目构建</title>
+</head>
+<body>
+<main class="workbench">
+    <header class="workbench-header">
+        <img class="project-icon" src="@@ICON@@" width="42" height="42" alt="">
+        <div class="workspace">
+            <h1 id="workspace-title">HPM 项目构建</h1>
+            <p id="workspace-path" class="workspace-path"></p>
+        </div>
+        <div class="header-actions">
+            <button type="button" data-action="guide" class="quiet" data-en="Guide">使用说明</button>
+            <button type="button" id="language" class="quiet">English</button>
+            <button type="button" data-action="refresh" data-en="Recheck">重新检测</button>
+        </div>
+    </header>
+
+    <nav id="navigation" class="tabs" role="tablist" aria-label="工作台页面">
+        <button type="button" id="tab-overview" role="tab" data-page="overview" aria-controls="page-overview" aria-selected="true" data-en="Workbench">工作台</button>
+        <button type="button" id="tab-project" role="tab" data-page="project" aria-controls="page-project" aria-selected="false" tabindex="-1" data-en="Project">工程管理</button>
+        <button type="button" id="tab-tools" role="tab" data-page="tools" aria-controls="page-tools" aria-selected="false" tabindex="-1" data-en="Environment">开发环境</button>
+        <button type="button" id="tab-diagnostics" role="tab" data-page="diagnostics" aria-controls="page-diagnostics" aria-selected="false" tabindex="-1" data-en="Diagnostics">调试诊断</button>
+    </nav>
+    <p id="status" class="status" role="status" aria-live="polite" data-en="Detecting SDK environment…">正在检测 SDK 环境…</p>
+
+    <form id="form">
+        <fieldset id="settings">
+            <section id="page-overview" role="tabpanel" aria-labelledby="tab-overview">
+                <section class="card command-card" aria-labelledby="command-label">
+                    <h2 id="command-label" data-en="Build, flash, and debug">编译、烧录与调试</h2>
+                    <div class="quick-actions">
+                        <button type="button" data-action="compile" class="primary" data-en="Build">编译</button>
+                        <button type="button" data-action="flash" data-en="Flash">烧录</button>
+                        <button type="button" data-action="debug" data-en="Debug">调试</button>
+                    </div>
+                    <dl class="project-summary">
+                        <div>
+                            <dt data-en="Board">开发板</dt>
+                            <dd id="workbench-board">—</dd>
+                        </div>
+                        <div>
+                            <dt data-en="Build configuration">构建配置</dt>
+                            <dd id="workbench-profile">—</dd>
+                        </div>
+                        <div>
+                            <dt data-en="Debug probe">调试探针</dt>
+                            <dd>DAPLink / CMSIS-DAP</dd>
+                        </div>
+                        <div class="firmware-detail">
+                            <dt data-en="Firmware ELF">固件 ELF</dt>
+                            <dd id="workbench-elf">—</dd>
+                        </div>
+                    </dl>
+                    <button type="button" class="text-action" data-navigate="project" data-en="View build and flash settings">查看构建与烧录设置</button>
+                </section>
+            </section>
+
+            <section id="page-project" role="tabpanel" aria-labelledby="tab-project" hidden>
+                <section id="build-settings" class="card" aria-labelledby="project-label">
+                    <h2 id="project-label" data-en="Project configuration">工程配置</h2>
+                    <div class="grid">
+                        <div class="field">
+                            <label for="board" data-en="Board">开发板</label>
+                            <select id="board" data-setting></select>
+                            <div class="actions">
+                                <button type="button" data-action="browse" data-field="boardRoot" class="quiet" data-en="Custom boards…">自定义板卡…</button>
+                                <button type="button" data-action="clearPath" data-field="boardRoot" class="quiet" data-en="Clear">清除</button>
+                                <button type="button" data-action="boardDoc" class="quiet" data-en="Board docs">板卡文档</button>
+                            </div>
+                            <code id="boardRoot" hidden></code>
+                        </div>
+                        <div class="field">
+                            <label for="app" data-en="Application or sample">应用或 SDK 例程</label>
+                            <select id="app" data-setting></select>
+                            <div class="actions">
+                                <button type="button" data-action="browse" data-field="appRoot" class="quiet" data-en="Custom apps…">自定义应用…</button>
+                                <button type="button" data-action="clearPath" data-field="appRoot" class="quiet" data-en="Clear">清除</button>
+                                <button type="button" data-action="appDoc" class="quiet" data-en="Sample docs">例程文档</button>
+                            </div>
+                            <code id="appRoot" hidden></code>
+                        </div>
+                        <label><span data-en="Image type">固件类型</span><select id="buildType" data-setting></select></label>
+                        <label><span data-en="Build profile">编译配置</span><select id="profile" data-setting></select></label>
+                    </div>
+                    <label class="check"><input type="checkbox" id="showSecondary" data-setting><span data-en="Show secondary-core samples">显示 Core 1 例程</span></label>
+                    <details>
+                        <summary data-en="Linker and output">链接脚本与输出</summary>
+                        <div class="advanced field">
+                            <label for="linker" data-en="Custom GCC linker script">自定义 GCC 链接脚本</label>
+                            <div class="field-action">
+                                <input id="linker" readonly>
+                                <button type="button" data-action="browse" data-field="linker" data-en="Select…">选择…</button>
+                                <button type="button" data-action="clearPath" data-field="linker" class="quiet" data-en="Clear">清除</button>
+                            </div>
+                            <label for="outputParent" data-en="Shared output parent">共用输出父目录</label>
+                            <div class="field-action">
+                                <input id="outputParent" data-setting>
+                                <button type="button" data-action="browse" data-field="outputParent" data-en="Select…">选择…</button>
+                                <button type="button" data-action="clearPath" data-field="outputParent" class="quiet" data-en="Clear">清除</button>
+                            </div>
+                            <label for="folder" data-en="Build folder name">构建文件夹名称</label>
+                            <input id="folder" data-setting>
+                        </div>
+                    </details>
+                    <div class="field output">
+                        <label for="output" data-en="Build output directory">构建输出目录</label>
+                        <input id="output" readonly>
+                        <p id="problem" class="error" hidden></p>
+                    </div>
+                    <div class="actions">
+                        <button type="button" data-action="generate" data-en="Generate">生成工程</button>
+                        <button type="button" data-action="openOutput" class="quiet" data-en="Open output">打开输出</button>
+                        <button type="button" data-action="terminal" class="quiet" data-en="SDK terminal">SDK 终端</button>
+                    </div>
+                    <details>
+                        <summary data-en="IDE projects and SDK localization">IDE 项目和 SDK 本地化</summary>
+                        <div class="actions advanced">
+                            <button type="button" data-action="segger">SEGGER</button>
+                            <button type="button" data-action="iar">IAR</button>
+                            <button type="button" data-action="localize" data-en="Localize SDK">本地化 SDK</button>
+                            <button type="button" data-action="unlocalize" data-en="Restore SDK">还原 SDK</button>
+                        </div>
+                    </details>
+                </section>
+                <section id="source-settings" class="card" aria-labelledby="source-label">
+                    <h2 id="source-label" data-en="CMake source registration">源码登记</h2>
+                    <code id="source-path" class="workspace-path"></code>
+                    <p data-en="Preview changes to CMakeLists.txt in the VS Code diff editor. Apply the changes from the VS Code notification after reviewing the diff.">在 VS Code 的差异编辑器中预览 CMakeLists.txt 变更，确认后通过 VS Code 通知应用。</p>
+                    <div class="actions">
+                        <button type="button" class="primary" data-action="previewSources" data-en="Preview CMake changes">预览 CMake 变更</button>
+                        <button type="button" data-action="chooseSourceProject" class="quiet" data-en="Choose another project…" hidden>选择其他工程…</button>
+                    </div>
+                </section>
+            </section>
+
+            <section id="page-tools" role="tabpanel" aria-labelledby="tab-tools" hidden>
+                <section id="environment-settings" class="card" aria-labelledby="environment-label">
+                    <h2 id="environment-label" data-en="SDK environment">SDK 环境</h2>
+                    <div class="field-action">
+                        <input id="sdkRoot" aria-labelledby="environment-label" readonly>
+                        <button type="button" data-action="browse" data-field="sdkRoot" data-en="Browse…">选择目录…</button>
+                        <button type="button" data-action="sdkDoc" class="quiet" data-en="SDK docs">SDK 文档</button>
+                    </div>
+                    <details>
+                        <summary data-en="Tool paths">工具路径</summary>
+                        <div class="grid advanced">
+                            <label><span>SDK</span><input data-tool="sdk" placeholder="hpm_sdk"></label>
+                            <label><span data-en="Toolchain">工具链</span><input data-tool="toolchain" placeholder="toolchains/…"></label>
+                            <label><span>CMake</span><input data-tool="cmake" placeholder="cmake.exe"></label>
+                            <label><span>Ninja</span><input data-tool="ninja" placeholder="ninja.exe"></label>
+                            <label><span>Python</span><input data-tool="python" placeholder="python.exe"></label>
+                            <label><span>OpenOCD</span><input data-tool="openocd" placeholder="openocd.exe"></label>
+                            <label><span>RISC-V GDB</span><input data-tool="gdb" placeholder="riscv32-unknown-elf-gdb.exe"></label>
+                            <label><span data-en="Toolchain variant">工具链类型</span><select data-tool="variant"></select></label>
+                        </div>
+                        <button type="button" data-action="environment" data-en="Reload environment">加载工具设置</button>
+                    </details>
+                </section>
+            </section>
+
+            <section id="page-diagnostics" role="tabpanel" aria-labelledby="tab-diagnostics" hidden>
+                <section id="probe-settings" class="card" aria-labelledby="probe-label">
+                    <h2 id="probe-label" data-en="DAPLink / CMSIS-DAP">DAPLink / CMSIS-DAP 烧录与调试</h2>
+                    <div class="actions">
+                        <button type="button" data-action="server" data-en="Start GDB Server">启动 GDB Server</button>
+                        <button type="button" data-action="stopServer" data-en="Stop GDB Server" hidden>停止 GDB Server</button>
+                    </div>
+                    <p id="hardware-hint"></p>
+                    <details>
+                        <summary data-en="OpenOCD settings">OpenOCD 设置</summary>
+                        <div class="grid advanced">
+                            <label><span data-en="Transport">调试接口</span><select id="transport" data-setting><option value="jtag">JTAG</option><option value="cjtag">cJTAG</option></select></label>
+                            <label><span data-en="Adapter speed (kHz)">探针速度（kHz）</span><input id="speed" data-setting inputmode="numeric"></label>
+                            <label><span data-en="DAPLink serial number">DAPLink 序列号</span><input id="serial" data-setting></label>
+                            <label><span data-en="GDB port">GDB 端口</span><input id="port" data-setting inputmode="numeric"></label>
+                        </div>
+                        <div class="field advanced">
+                            <label for="socConfig" data-en="OpenOCD target config">OpenOCD 芯片配置</label>
+                            <div class="field-action">
+                                <input id="socConfig" readonly>
+                                <button type="button" data-action="browse" data-field="socConfig" data-en="Select…">选择…</button>
+                                <button type="button" data-action="clearPath" data-field="socConfig" class="quiet" data-en="Clear">清除</button>
+                            </div>
+                            <label for="boardConfig" data-en="OpenOCD board config">OpenOCD 板级配置</label>
+                            <div class="field-action">
+                                <input id="boardConfig" readonly>
+                                <button type="button" data-action="browse" data-field="boardConfig" data-en="Select…">选择…</button>
+                                <button type="button" data-action="clearPath" data-field="boardConfig" class="quiet" data-en="Clear">清除</button>
+                            </div>
+                        </div>
+                    </details>
+                </section>
+            </section>
+        </fieldset>
+    </form>
+
+    <section class="card result-card" aria-labelledby="log-label">
+        <h2 id="log-label" data-en="Run results">运行结果</h2>
+        <details id="run-result">
+            <summary data-en="Build log">构建日志</summary>
+            <div class="actions result-actions">
+                <button type="button" data-action="exportLog" class="quiet" data-en="Export">导出</button>
+                <button type="button" data-action="clearLog" class="quiet" data-en="Clear">清空</button>
+            </div>
+            <pre id="log" tabindex="0" aria-labelledby="log-label"></pre>
+        </details>
+    </section>
+</main>
+<footer class="workbench-footer">
+    <span data-en="HPM Assistant">HPM 助手</span>
+    <button type="button" data-action="showLog" data-en="VS Code Output">查看输出</button>
+</footer>
+<script nonce="@@NONCE@@" src="@@SCRIPT@@"></script>
+</body>
+</html>

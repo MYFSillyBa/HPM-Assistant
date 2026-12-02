@@ -1,0 +1,72 @@
+{
+    "name": "hpm-assistant",
+    "displayName": "HPM助手",
+    "description": "配置 HPM SDK 工程，并在 VS Code 内编译、烧录和调试。",
+    "version": "0.4.0",
+    "publisher": "hpm-assistant",
+    "repository": {
+        "type": "git",
+        "url": "https://github.com/MYFSillyBa/HPM-Assistant.git"
+    },
+    "homepage": "https://github.com/MYFSillyBa/HPM-Assistant#readme",
+    "bugs": {
+        "url": "https://github.com/MYFSillyBa/HPM-Assistant/issues"
+    },
+    "icon": "media/icon.png",
+    "engines": {
+        "vscode": "^1.85.0"
+    },
+    "categories": [
+        "Other"
+    ],
+    "main": "./src/extension.js",
+    "capabilities": {
+        "virtualWorkspaces": false
+    },
+    "contributes": {
+        "viewsContainers": {
+            "activitybar": [
+                {
+                    "id": "hpm-assistant",
+                    "title": "HPM助手",
+                    "icon": "media/activity.svg"
+                }
+            ]
+        },
+        "views": {
+            "hpm-assistant": [
+                {
+                    "id": "hpmAssistant.navigation",
+                    "name": "工程导航"
+                }
+            ]
+        },
+        "commands": [
+            {
+                "command": "hpmAssistant.configureCmake",
+                "title": "配置 CMakeLists.txt",
+                "category": "HPM助手"
+            },
+            {
+                "command": "hpmAssistant.openProjectTools",
+                "title": "打开工作台",
+                "category": "HPM助手"
+            }
+        ],
+        "configuration": {
+            "title": "HPM助手",
+            "properties": {
+                "hpmAssistant.sdkEnv": {
+                    "type": "string",
+                    "default": "",
+                    "scope": "resource",
+                    "description": "包含 cmd_params.yaml 的 HPM SDK 环境目录。"
+                }
+            }
+        }
+    },
+    "scripts": {
+        "test": "node --test",
+        "package": "vsce package --no-dependencies --skip-license"
+    }
+}
